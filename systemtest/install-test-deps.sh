@@ -49,6 +49,17 @@ install_epel() {
     fi
   fi
   dnf --setopt install_weak_deps=False install -y "${packages[@]}"
+
+  # Workaround: on some composes (e.g. RHEL-10.4 Beta) the "mosquitto" user
+  # is created only at the end of the dnf transaction (systemd sysusers file
+  # trigger), after RPM file extraction. /etc/mosquitto (0750) and its
+  # contents (0640) are then installed root:root instead of
+  # mosquitto:mosquitto, and the mosquitto daemon (User=mosquitto) cannot
+  # read its config file, failing to start with exit code 3. Restore the
+  # ownership the package expects.
+  if [ -d /etc/mosquitto ]; then
+    chown mosquitto:mosquitto /etc/mosquitto /etc/mosquitto/* || true
+  fi
 }
 
 setup_yggdrasil() {

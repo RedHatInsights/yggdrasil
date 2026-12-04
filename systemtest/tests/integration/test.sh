@@ -4,8 +4,14 @@ set -ux
 # get to project root
 cd ../../../
 
-# Start the mosquitto service
-systemctl start mosquitto.service
+# Start the mosquitto service; fail loudly instead of letting the tests
+# fail confusingly downstream without a broker. Every test that talks to
+# MQTT (directly or through yggd) depends on it.
+if ! systemctl start mosquitto.service; then
+  echo "ERROR: Failed to start mosquitto.service" >&2
+  journalctl -u mosquitto --no-pager | tail -n 30 >&2 || true
+  exit 1
+fi
 
 python3 -m venv venv
 # shellcheck disable=SC1091
