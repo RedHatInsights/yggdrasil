@@ -38,7 +38,17 @@ Version:        @VERSION@
 %global dist %{distprefix}.fc%{fedora}
 %endif
 
+# The golang-github-* packages providing the Go library BuildRequires
+# (golang(github.com/...)) were retired from Fedora after Fedora 43. Build
+# against system Go libraries only where they still exist; from Fedora 44 on,
+# vendor the Go modules instead, as on RHEL / CentOS Stream.
 %if 0%{?fedora}
+%if %{fedora} < 44
+%global build_against_system_go 1
+%endif
+%endif
+
+%if 0%{?build_against_system_go}
 %global setup_flags -Dvendor=False -Dexamples=True -Ddefault_facts_file=%{_localstatedir}/lib/yggdrasil/canonical-facts.json
 %else
 %global setup_flags -Dvendor=True -Dexamples=True -Ddefault_facts_file=%{_localstatedir}/lib/yggdrasil/canonical-facts.json
@@ -85,12 +95,12 @@ Contains files needed for yggdrasil worker development.
 
 %prep
 %if %{has_go_rpm_macros}
-%goprep %{?rhel:-k}
+%goprep %{!?build_against_system_go:-k}
 %else
 %autosetup
 %endif
 
-%if 0%{?fedora}
+%if 0%{?build_against_system_go}
 %generate_buildrequires
 %go_generate_buildrequires
 %endif
