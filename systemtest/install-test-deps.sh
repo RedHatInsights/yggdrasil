@@ -50,14 +50,25 @@ install_epel() {
   fi
   dnf --setopt install_weak_deps=False install -y "${packages[@]}"
 
-  # Workaround: on some composes (e.g. RHEL-10.4 Beta) the "mosquitto" user
-  # is created only at the end of the dnf transaction (systemd sysusers file
-  # trigger), after RPM file extraction. /etc/mosquitto (0750) and its
-  # contents (0640) are then installed root:root instead of
-  # mosquitto:mosquitto, and the mosquitto daemon (User=mosquitto) cannot
-  # read its config file, failing to start with exit code 3. Restore the
-  # ownership the package expects.
+  # Workaround: recent Fedora mosquitto packages ship
+  # /etc/mosquitto/mosquitto.conf as a %ghost and no longer run any
+  # scriptlet to create it, while the systemd unit still hard-codes it in
+  # ExecStart — a fresh install cannot start the service at all. Seed a
+  # default config from the shipped example (no-op where the package
+  # ships the file, e.g. RHEL / CentOS Stream).
+  #
+  # Workaround: on some composes (e.g. RHEL-10.4 Beta) the "mosquitto"
+  # user is created only at the end of the dnf transaction (systemd
+  # sysusers file trigger), after RPM file extraction. /etc/mosquitto
+  # (0750) and its contents (0640) are then installed root:root instead
+  # of mosquitto:mosquitto, and the mosquitto daemon (User=mosquitto)
+  # cannot read its config file, failing to start with exit code 3.
+  # Repair the ownership either way; this also covers the config file
+  # seeded above.
   if [ -d /etc/mosquitto ]; then
+    if [ ! -f /etc/mosquitto/mosquitto.conf ] && [ -f /etc/mosquitto/mosquitto.conf.example ]; then
+      install -p -m 0640 /etc/mosquitto/mosquitto.conf.example /etc/mosquitto/mosquitto.conf
+    fi
     chown mosquitto:mosquitto /etc/mosquitto /etc/mosquitto/* || true
   fi
 }
