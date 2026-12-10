@@ -10,3 +10,6 @@ settings.toml
 # Backup made by the SETTINGS_URL download path in
 # systemtest/tests/integration/test.sh.
 settings.toml.bak
+
+# Configuration directory for JetBrains IDEs
+.idea/
