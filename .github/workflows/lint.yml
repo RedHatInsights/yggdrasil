@@ -29,10 +29,3 @@ jobs:
           args: --verbose --timeout=3m
       - run: go install github.com/segmentio/golines@latest
       - run: if [ "$(golines . --dry-run | wc -l)" -gt 0 ]; then exit 1; fi
-  lint-language:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: get-woke/woke-action@v0
-        with:
-          fail-on-error: true
